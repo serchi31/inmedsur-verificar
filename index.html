@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificar certificado · INMEDSUR</title>
+<style>
+  body { margin: 0; font-family: Montserrat, system-ui, sans-serif; background: #F5F3FA; color: #1F1A33; }
+  .caja { max-width: 460px; margin: 6vh auto; background: #fff; border-radius: 14px; padding: 28px; border-top: 6px solid #3B2384; }
+  h1 { font-size: 18px; color: #3B2384; margin: 0 0 18px; }
+  .estado { padding: 10px 14px; border-radius: 8px; font-weight: 700; margin-bottom: 18px; }
+  .ok { background: #EAF6F0; color: #1D6B4A; } .vencido { background: #FFF4E0; color: #8A5A00; } .no { background: #FDECEC; color: #9B1C1C; }
+  dl { margin: 0; } dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #6B6680; margin-top: 12px; } dd { margin: 2px 0 0; font-weight: 600; }
+  form { display: flex; gap: 8px; margin-top: 20px; } input { flex: 1; padding: 10px; border: 1px solid #D9D3EA; border-radius: 8px; font: inherit; text-transform: uppercase; }
+  button { padding: 10px 16px; border: 0; border-radius: 8px; background: #3B2384; color: #fff; font: inherit; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="caja">
+  <h1>Verificación de certificados · INMEDSUR</h1>
+  <div id="res"></div>
+  <form id="f"><input id="c" placeholder="Código, ej. BLS-2026-XXXXXX o SUT-2026-XXXXXX"><button>Verificar</button></form>
+</div>
+<script>
+const fmt = s => new Date(s + "T12:00:00").toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" });
+async function verificar(codigo) {
+  const res = document.getElementById("res");
+  if (!codigo) { res.innerHTML = ""; return; }
+  const cod = codigo.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  const d = await fetch(`c/${cod}.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!d) { res.innerHTML = '<div class="estado no">Código no encontrado. Este certificado no figura en nuestro registro.</div>'; return; }
+  const vigente = !d.vigente_hasta || new Date(d.vigente_hasta + "T23:59:59") >= new Date();
+  res.innerHTML = `<div class="estado ${vigente ? "ok" : "vencido"}">${!d.vigente_hasta ? "Certificado válido" : vigente ? "Certificado válido y vigente" : "Certificado válido, pero vencido"}</div>
+    <dl><dt>Nombre</dt><dd>${d.nombre}</dd><dt>Curso</dt><dd>${d.curso} (${d.horas} h)</dd>
+    <dt>Fecha del curso</dt><dd>${fmt(d.fecha_curso)}</dd>${d.vigente_hasta ? `<dt>Vigente hasta</dt><dd>${fmt(d.vigente_hasta)}</dd>` : ""}
+    <dt>Instructor</dt><dd>${d.instructor}</dd><dt>Código</dt><dd>${codigo.toUpperCase()}</dd></dl>`;
+}
+const c = new URLSearchParams(location.search).get("c");
+document.getElementById("c").value = c || "";
+verificar(c);
+document.getElementById("f").onsubmit = e => { e.preventDefault(); verificar(document.getElementById("c").value); };
+</script>
+</body>
+</html>
